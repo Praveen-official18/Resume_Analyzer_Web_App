@@ -1,0 +1,154 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Resume Analysis Result</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+    <div class="result-page fade-in">
+        <h1 class="title"> Resume Analysis <span>Result</span></h1>
+
+        <div class="dashboard">
+            <div class="left-panel">
+                <!-- File Info -->
+                <div class="glass-card">
+                    <h2><i class="fa-solid fa-file"></i> File Info</h2>
+                    <p><strong>File:</strong> {{ file_path }}</p>
+                    <p><strong>Word count:</strong> {{ word_count }}</p>
+                </div>
+
+                <!-- ATS Score -->
+                <div class="glass-card score-card">
+                    <h2><i class="fa-solid fa-gauge"></i> ATS Score</h2>
+                    <div class="progress-circle">
+                        <svg>
+                            <defs>
+                                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#00c9ff"/>
+                                    <stop offset="100%" stop-color="#ff6ec7"/>
+                                </linearGradient>
+                            </defs>
+                            <circle class="progress-bg" cx="75" cy="75" r="70"></circle>
+                            <circle class="progress-bar" cx="75" cy="75" r="70"></circle>
+                        </svg>
+                        <div class="score-text">{{ ats_score }}%</div>
+                    </div>
+                </div>
+
+                <!-- Keywords -->
+                <div class="glass-card">
+                    <h2><i class="fa-solid fa-check"></i> Keywords Found</h2>
+                    <div class="keywords" id="keywordsContainer">
+                        {% for kw in found_keywords %}
+                            <span class="glass-tag">{{ kw }}</span>
+                        {% empty %}
+                            <span>No keywords matched.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="right-panel">
+                <div class="glass-card">
+                    <h2><i class="fa-solid fa-file-alt"></i> Resume Preview</h2>
+                    <pre class="preview-box" id="previewBox">{{ preview|safe }}</pre>
+                </div>
+            </div>
+        </div>
+
+        <a href="/" class="btn">⬅ Upload Another Resume</a>
+    </div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <script>
+        // ATS Circle Animation (Pulse)
+        const progressBar = document.querySelector('.progress-bar');
+        const score = {{ ats_score }};
+        const offset = 440 - (440 * score / 100);
+        progressBar.style.strokeDashoffset = 440;
+        setTimeout(() => {
+            progressBar.style.strokeDashoffset = offset;
+            progressBar.animate([
+                { transform: 'scale(1)' },
+                { transform: 'scale(1.05)' },
+                { transform: 'scale(1)' }
+            ], { duration: 1000, iterations: Infinity });
+        }, 500);
+
+        // Floating keywords animation
+        const keywords = document.querySelectorAll('.glass-tag');
+        keywords.forEach((kw, i) => {
+            kw.style.animation = `floatTag 2s ease-in-out ${i*0.1}s infinite alternate`;
+        });
+
+        // Highlight keywords in preview
+        document.addEventListener("DOMContentLoaded", () => {
+            const previewBox = document.getElementById("previewBox");
+            const words = {{ found_keywords|safe }};
+            let text = previewBox.innerHTML;
+            words.forEach(kw => {
+                let regex = new RegExp(`(${kw})`, "gi");
+                text = text.replace(regex, `<span class="highlight">$1</span>`);
+            });
+            previewBox.innerHTML = text;
+
+            // Launch confetti if ATS >= 80
+            if (score >= 80) startConfetti();
+        });
+
+        // CONFETTI FUNCTION
+        function startConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const confetti = [];
+            for(let i=0; i<150; i++) {
+                confetti.push({
+                    x: Math.random()*canvas.width,
+                    y: Math.random()*canvas.height - canvas.height,
+                    r: Math.random()*6+4,
+                    d: Math.random()*150+50,
+                    color: `hsl(${Math.random()*360}, 100%, 50%)`,
+                    tilt: Math.random()*10-10,
+                    tiltAngleIncrement: Math.random()*0.07+0.05
+                });
+            }
+
+            function draw() {
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                confetti.forEach(c => {
+                    ctx.beginPath();
+                    ctx.lineWidth = c.r/2;
+                    ctx.strokeStyle = c.color;
+                    ctx.moveTo(c.x + c.tilt + c.r/4, c.y);
+                    ctx.lineTo(c.x + c.tilt, c.y + c.tilt + c.r/4);
+                    ctx.stroke();
+                });
+                update();
+                requestAnimationFrame(draw);
+            }
+
+            function update() {
+                confetti.forEach(c => {
+                    c.tiltAngle += c.tiltAngleIncrement;
+                    c.y += (Math.cos(c.d) + 3 + c.r/2)/2;
+                    c.x += Math.sin(c.d);
+                    c.tilt = Math.sin(c.tiltAngle)*15;
+
+                    if(c.y > canvas.height) { c.y = -10; c.x = Math.random()*canvas.width; }
+                });
+            }
+
+            draw();
+        }
+    </script>
+</body>
+</html>

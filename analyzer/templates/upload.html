@@ -1,0 +1,33 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Resume Analyzer</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+    <div class="upload-page fade-in">
+        <h1 class="title">Resume <span>Analyzer</span></h1>
+
+        <form method="post" enctype="multipart/form-data" class="glass-drop-box" id="uploadForm">
+            {% csrf_token %}
+            <input type="file" name="resume" id="fileInput" hidden onchange="submitForm()">
+
+            <label for="fileInput" class="upload-label">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <p>Drag & Drop or <span>Click to Upload</span></p>
+            </label>
+        </form>
+    </div>
+
+    <script>
+        function submitForm() {
+            const form = document.getElementById('uploadForm');
+            document.querySelector('.upload-page').classList.add('fade-out');
+            setTimeout(() => { form.submit(); }, 500);
+        }
+    </script>
+</body>
+</html>
